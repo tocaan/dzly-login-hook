@@ -11,7 +11,7 @@ class WhatsappAuthHandler
 {
     private function getOtp()
     {
-        $otp = rand(1000, 9999);
+        $otp = random_int(1000, 9999);
 
         if (OtpRequest::where('otp', $otp)->exists()) {
             // If this OTP already exists in cache, recursively call generateOtp to generate a new one
@@ -59,7 +59,7 @@ class WhatsappAuthHandler
         ];
     }
 
-    public function generateOtp($serialNumber = null, $model)
+    public function generateOtp($serialNumber, $model)
     {
         $requestData = null;
 
@@ -69,6 +69,8 @@ class WhatsappAuthHandler
 
             if ($requestData) {
                 $requestData->updated_at = Carbon::now();
+                $requestData->status = 'pending';
+                $requestData->mobile = null;
                 $requestData->save();
             }
         }
@@ -114,11 +116,10 @@ class WhatsappAuthHandler
             return null;
         }
 
-        $value = $request->data['data']['value'];
+        $value = $request->input('data.data.value') ?? $request->input('data.value');
         $message = $value['messages'][0] ?? null;
 
         if (! $message || ($message['type'] ?? null) !== 'text') {
-            \Log::channel('info')->info('DZLY Webhook message not found');
             return null;
         }
 
@@ -140,13 +141,15 @@ class WhatsappAuthHandler
             return false;
         }
 
-        $request = OtpRequest::where($decryptedOtp)->first();
+        $request = OtpRequest::where($decryptedOtp)->where('status', 'pending')->first();
         if (! $request) {
             return false;
         }
 
-        $request->status = 'verified';
-        $request->save();
+        if (! $request->is_expired) {
+            $request->status = 'verified';
+            $request->save();
+        }
 
         return $request;
     }
@@ -170,7 +173,7 @@ class WhatsappAuthHandler
     private function generateWhatsappUrl($otp)
     {
         $reciverNumber = preg_replace('/\D/', '', config('dzly-login-hook.whatsapp_reciver_number'));
-        $message = __("Send Message Without Modification", locale: locale());
+        $message = __("Send Message Without Modification", locale: app()->getLocale());
         $message .= " ($otp)";
 
         return 'https://wa.me/'.$reciverNumber.'?text='.rawurlencode($message);

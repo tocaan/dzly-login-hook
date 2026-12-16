@@ -22,6 +22,10 @@ class WhatsappAuthHookController extends Controller
     {
         Log::info('Dzly webhook received', ['request' => $request->all()]);
         $parsed = $this->whatsappAuthHandler->handleDzlyWebhook($request);
+        if (! $parsed) {
+            return response()->json(['status' => 'ignored'], 200);
+        }
+
         $otpRequest = $this->whatsappAuthHandler->verifyOtp($parsed['message']);
         if (! $otpRequest) {
             return response()->json(['status' => 'error', 'message' => 'Invalid OTP'], 422);
@@ -57,6 +61,8 @@ class WhatsappAuthHookController extends Controller
 
     public function requestOtp(Request $request, $model)
     {
+        abort_unless(array_key_exists($model, config('dzly-login-hook.supported_models', [])), 404);
+
         $otp = $this->whatsappAuthHandler->generateOtp($request->serial_number, $model);
         return response()->json(['status' => 'success', 'data' => $otp], 200);
     }

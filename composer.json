@@ -17,9 +17,9 @@
   },
   "require": {
     "php": "^8.1",
-    "illuminate/support": "^7.0|^8.0|^9.0|^10.0|^11.0",
+    "illuminate/support": "^7.0|^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
     "dzly/dzly-api": "^1.2",
-    "propaganistas/laravel-phone": "^4.0"
+    "propaganistas/laravel-phone": "^4.0|^5.0|^6.0"
   },
   "minimum-stability": "dev",
   "prefer-stable": true

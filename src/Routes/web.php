@@ -8,6 +8,6 @@ Route::name('api.dzly.login.hook.')
     ->group(function () {
 
         Route::post('request-otp/{model}', [WhatsappAuthHookController::class, 'requestOtp'])->name('request.otp');
-        Route::any('dzly-webhook', [WhatsappAuthHookController::class, 'dzlyWebhook'])->name('dzly.webhook');
+        Route::any('dzly-webhook', [WhatsappAuthHookController::class, 'dzlyWebhook'])->middleware(config('dzly-login-hook.webhook_middleware', []))->name('dzly.webhook');
         Route::post('hook-otp-login', [WhatsappAuthHookController::class, 'login'])->name('login');
     });
